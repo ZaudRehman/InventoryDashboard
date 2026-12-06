@@ -19,6 +19,7 @@ const AnalyticsPage = lazy(() =>
 )
 import { AuthCallbackPage } from './pages/AuthCallbackPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { FailedJobsPage } from './pages/FailedJobsPage'
 import { HomePage } from './pages/HomePage'
 import { InvoiceDetailPage } from './pages/InvoiceDetailPage'
 import { InvoiceEditorPage } from './pages/InvoiceEditorPage'
@@ -27,6 +28,7 @@ import { InvoicesPage } from './pages/InvoicesPage'
 import { LoginPage } from './pages/LoginPage'
 import { PendingApprovalPage } from './pages/PendingApprovalPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
+import { ProductManagerPage } from './pages/ProductManagerPage'
 import { ProductsPage } from './pages/ProductsPage'
 import { QuotationDetailPage } from './pages/QuotationDetailPage'
 import { QuotationEditorPage } from './pages/QuotationEditorPage'
@@ -119,6 +121,14 @@ export default function App() {
           }
         />
         <Route path="/products" element={<ProductsPage />} />
+        <Route
+          path="/products/manage"
+          element={
+            <RequireRole roles={['admin']}>
+              <ProductManagerPage />
+            </RequireRole>
+          }
+        />
         <Route path="/products/:id" element={<ProductDetailPage />} />
         <Route path="/invoices" element={<InvoicesPage />} />
         <Route
@@ -130,6 +140,14 @@ export default function App() {
           }
         />
         <Route path="/invoices/:id" element={<InvoiceDetailPage />} />
+        <Route
+          path="/jobs"
+          element={
+            <RequireRole roles={['admin']}>
+              <FailedJobsPage />
+            </RequireRole>
+          }
+        />
         <Route path="/quotations" element={<QuotationsPage />} />
         <Route
           path="/quotations/new"

@@ -20,6 +20,17 @@ describe('computeInvoiceTotals', () => {
     expect(totals.total).toBe(34.5)
   })
 
+  it('matches the S1306 sample line: 30 x 53.00 with 15 percent VAT', () => {
+    const totals = computeInvoiceTotals(
+      [{ product_id: 'p', quantity: 30, unit_price: 53, vat_rate: 15 }],
+      0,
+      15,
+    )
+    expect(totals.subtotal).toBe(1590)
+    expect(totals.vatAmount).toBe(238.5)
+    expect(totals.total).toBe(1828.5)
+  })
+
   it('allocates an invoice discount exactly across lines', () => {
     const lines: InvoiceLineInput[] = [
       { product_id: 'p1', quantity: 2, unit_price: 10, discount: 0, vat_rate: 15 },

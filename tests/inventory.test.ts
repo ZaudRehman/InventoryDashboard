@@ -22,6 +22,8 @@ function product(overrides: Partial<Product> = {}): Product {
     reorder_level: null,
     pieces_per_carton: null,
     photo_path: null,
+    unit: 'PCS',
+    custom_fields: {},
     notes: null,
     wattage: null,
     colour_temperature: null,
@@ -68,6 +70,40 @@ describe('toCsv', () => {
   })
 })
 
+describe('PLATO workbook preset', () => {
+  it('maps brand, product, unit price (G) and current quantity (Z), skipping the total row', () => {
+    const blank = Array(30).fill('')
+    const header = [...blank]
+    header[0] = 'BRAND'
+    header[1] = 'PRODUCTS'
+    const product = [...blank]
+    product[0] = 'PLATO'
+    product[1] = 'FL 100W'
+    product[6] = '60'
+    product[25] = '72'
+    const total = [...blank]
+    total[2] = 'TOTAL PCS'
+    total[25] = '21716'
+
+    const mapping = {
+      brand: 0,
+      name: 1,
+      sku: null,
+      name_ar: null,
+      category: null,
+      quantity: 25,
+      unit_price: 6,
+      cost_price: null,
+      reorder_level: null,
+      pieces_per_carton: null,
+    }
+
+    const records = mapRows([blank, blank, header, product, total], mapping, 3)
+    expect(records).toEqual([{ brand: 'PLATO', name: 'FL 100W', quantity: '72', unit_price: '60' }])
+    expect(validateImportRows(records)).toEqual([])
+  })
+})
+
 describe('import mapping', () => {
   const headers = ['Brand', 'Product', 'SKU', 'Opening Qty', 'Unit Price', 'AZEEZ']
 
@@ -87,6 +123,7 @@ describe('import mapping', () => {
       ['PLATO', 'Panel light', '12'],
       ['', '', ''],
       ['', 'TOTAL', '12'],
+      ['', '', '21716'],
     ]
     const records = mapRows(rows, guessMapping(rows[0] ?? []), 1)
     expect(records).toEqual([{ brand: 'PLATO', name: 'Panel light', quantity: '12' }])

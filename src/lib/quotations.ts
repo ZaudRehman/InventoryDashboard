@@ -3,6 +3,7 @@ import type {
   DocumentDetail,
   DocumentStatus,
   QuotationSnapshot,
+  Salesman,
   Settings,
 } from '../types/database'
 
@@ -80,6 +81,45 @@ export function buildQuotationSnapshot(
       line_total: line.line_total,
     })),
   }
+}
+
+export function buildQuotationWhatsAppText(
+  detail: DocumentDetail,
+  settings: Settings,
+  salesman: Salesman | null,
+): string {
+  const doc = detail.document
+  const lines = detail.lines.map((line, index) => {
+    const taxable = line.quantity * line.unit_price - line.discount
+    const amount = taxable + (taxable * line.vat_rate) / 100
+    return `${index + 1}. ${line.description} ${line.quantity} PCS × ${line.unit_price.toFixed(2)} SAR = *${amount.toFixed(2)} SAR*`
+  })
+
+  const customerPhone = detail.customer.phone?.trim()
+  const header = [detail.customer.name.trim(), customerPhone].filter(Boolean).join('\n')
+  const paymentLine = settings.whatsapp_payment_line?.trim() || 'Payment details on request'
+  const deliveryLine = settings.whatsapp_delivery_line?.trim() || 'Delivery details on request'
+
+  const vat = doc.vat_amount
+  const total = doc.total
+  const parts = [
+    header,
+    '',
+    ...lines,
+    '',
+    `VAT ${settings.vat_rate}%: *${vat.toFixed(2)} SAR*`,
+    `*Grand Total: ${total.toFixed(2)} SAR*`,
+    '',
+    paymentLine,
+    '',
+    'SALESMAN',
+    salesman ? `${salesman.name}${salesman.phone ? `\n${salesman.phone}` : ''}` : 'ADMIN',
+    '',
+    deliveryLine,
+  ]
+
+  if (doc.notes?.trim()) parts.push('', doc.notes.trim())
+  return parts.join('\n')
 }
 
 export function whatsappUrl(text: string): string {

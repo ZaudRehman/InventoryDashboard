@@ -56,13 +56,13 @@ export function Modal({
   if (!open) return null
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[var(--ink)]/60 p-4 sm:items-center">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[var(--ink)]/45 p-4 backdrop-blur-[2px] sm:items-center">
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className={`my-auto w-full rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-xl border-[var(--line-strong)] bg-[var(--surface)] ${ wide ? 'max-w-4xl' : 'max-w-lg' }`}
+        className={`my-auto w-full rounded-sm border border-[var(--line-strong)] bg-[var(--surface)] p-8 ${ wide ? 'max-w-4xl' : 'max-w-lg' }`}
       >
         <div className="flex items-start justify-between gap-4">
           <h2 id="modal-title" className="text-lg font-semibold text-[var(--ink)]">

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert } from '../components/ui/Alert'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
+import { PageHeader } from '../components/layout/PageHeader'
 import { Card } from '../components/ui/Card'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { useToast } from '../components/ui/ToastProvider'
@@ -24,7 +25,7 @@ interface UpdateArgs {
 function roleLabel(role: unknown, t: (key: TranslationKey) => string): string {
   return typeof role === 'string' && ROLES.includes(role as Role)
     ? t(`roles.${role}` as TranslationKey)
-    : String(role ?? '—')
+    : String(role ?? '-')
 }
 
 export function UsersPage() {
@@ -120,11 +121,8 @@ export function UsersPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold text-[var(--ink)]">{t('users.title')}</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">{t('users.subtitle')}</p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader index="07" eyebrow="Administration" title={t('users.title')} subtitle={t('users.subtitle')} />
 
       {profilesQuery.isError ? (
         <Alert tone="error">{t('auth.error.permission')}</Alert>
@@ -176,7 +174,7 @@ export function UsersPage() {
                       className="border-b border-[var(--line)] last:border-0 border-[var(--line)]"
                     >
                       <td className="px-2 py-3 font-medium text-[var(--ink)]">
-                        {user.full_name || '—'}
+                        {user.full_name || '-'}
                       </td>
                       <td dir="ltr" className="px-2 py-3 text-[var(--muted)]">
                         {user.email}

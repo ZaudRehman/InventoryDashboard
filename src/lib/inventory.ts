@@ -22,7 +22,7 @@ export function productStatus(product: Product, threshold: number): ProductStatu
 }
 
 export function formatMoney(value: number | null | undefined, language: 'en' | 'ar', currency: string): string {
-  if (value === null || value === undefined) return '—'
+  if (value === null || value === undefined) return '-'
   return new Intl.NumberFormat(language === 'ar' ? 'ar-SA' : 'en-GB', {
     style: 'currency',
     currency,
@@ -53,7 +53,7 @@ export function downloadCsv(filename: string, content: string): void {
 }
 
 /** Handles quoted fields, escaped quotes, embedded newlines, CRLF and BOM. */
-export function parseCsv(text: string): string[][] {
+export function parseDelimited(text: string, delimiter: string): string[][] {
   const input = text.replace(/^\uFEFF/, '')
   const rows: string[][] = []
   let row: string[] = []
@@ -78,7 +78,7 @@ export function parseCsv(text: string): string[][] {
 
     if (char === '"') {
       quoted = true
-    } else if (char === ',') {
+    } else if (char === delimiter) {
       row.push(field)
       field = ''
     } else if (char === '\r' || char === '\n') {
@@ -99,6 +99,10 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((candidate) => candidate.some((cell) => cell.trim() !== ''))
 }
 
+export function parseCsv(text: string): string[][] {
+  return parseDelimited(text, ',')
+}
+
 const ALIASES: Record<ImportFieldKey, string[]> = {
   brand: ['brand', 'make', ' marca', 'العلامة', 'البراند'],
   name: ['product', 'productname', 'item', 'description', 'name', 'المنتج', 'الاسم'],
@@ -112,7 +116,7 @@ const ALIASES: Record<ImportFieldKey, string[]> = {
   pieces_per_carton: ['piecespercarton', 'carton', 'pack', 'pcspercarton', 'الكرتون'],
 }
 
-function normaliseHeader(header: string): string {
+export function normaliseHeader(header: string): string {
   return header.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g, '')
 }
 
@@ -163,7 +167,11 @@ export function mapRows(
     .filter((record) => {
       const name = (record.name ?? '').toUpperCase()
       // The Excel sheet has a typed TOTAL row and blank spacer rows.
-      return name !== 'TOTAL' && Object.values(record).some((value) => value !== '')
+      // Drop blank spacer rows and the typed TOTAL row. A row with only a
+      // quantity but no brand/name (the workbook total) is not a product.
+      const hasIdentity =
+        (record.brand ?? '').trim() !== '' || (record.name ?? '').trim() !== ''
+      return hasIdentity && name !== 'TOTAL'
     })
 }
 

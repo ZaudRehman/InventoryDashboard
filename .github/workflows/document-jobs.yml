@@ -1,0 +1,44 @@
+name: Process document jobs
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+
+jobs:
+  run:
+    if: github.event_name != 'schedule' || github.event.schedule == '*/5 * * * *'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Process queued jobs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          DOCUMENT_JOB_WORKER_KEY: ${{ secrets.DOCUMENT_JOB_WORKER_KEY }}
+        run: |
+          code=$(curl -s -o /tmp/document-jobs.json -w "%{http_code}" \
+            -X POST \
+            -H "Content-Type: application/json" \
+            -H "X-Worker-Key: $DOCUMENT_JOB_WORKER_KEY" \
+            "$SUPABASE_URL/functions/v1/document-jobs" \
+            -d '{}')
+          cat /tmp/document-jobs.json
+          test "$code" -ge 200 -a "$code" -lt 300
+
+  expire:
+    if: github.event_name == 'schedule' && github.event.schedule == '0 21 * * *'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enqueue quotation expiry sweep
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          DOCUMENT_JOB_WORKER_KEY: ${{ secrets.DOCUMENT_JOB_WORKER_KEY }}
+        run: |
+          code=$(curl -s -o /tmp/expire-jobs.json -w "%{http_code}" \
+            -X POST \
+            -H "Content-Type: application/json" \
+            -H "X-Worker-Key: $DOCUMENT_JOB_WORKER_KEY" \
+            "$SUPABASE_URL/functions/v1/document-jobs" \
+            -d '{"enqueue":"expire_sweep"}')
+          cat /tmp/expire-jobs.json
+          test "$code" -ge 200 -a "$code" -lt 300

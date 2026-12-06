@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import { PageHeader } from '../components/layout/PageHeader'
+import { ButtonLink } from '../components/ui/ButtonLink'
 import { Alert } from '../components/ui/Alert'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -105,11 +107,14 @@ export function ProductsPage() {
   const totalPages = Math.max(1, Math.ceil((products.data?.filtered.count ?? 0) / 50))
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold text-[var(--ink)]">{t('products.title')}</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">{t('products.subtitle')}</p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        index="03"
+        eyebrow="Catalogue"
+        title={t('products.title')}
+        subtitle={canArchive ? t('products.manageHint') : t('products.subtitle')}
+        actions={canArchive ? <ButtonLink to="/products/manage">{t('grid.title')}</ButtonLink> : null}
+      />
 
       {products.isError ? <Alert tone="error">{t('auth.error.generic')}</Alert> : null}
 
@@ -218,7 +223,11 @@ export function ProductsPage() {
               {items.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-3 py-8 text-center text-[var(--faint)]">
-                    {products.isLoading ? t('common.loading') : t('dashboard.noProducts')}
+                    {products.isLoading
+                      ? t('common.loading')
+                      : canArchive
+                        ? t('products.emptyHint')
+                        : t('dashboard.noProducts')}
                   </td>
                 </tr>
               ) : null}
@@ -262,7 +271,7 @@ export function ProductsPage() {
               {archived.data?.map((product) => (
                 <li key={product.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span className="text-sm text-[var(--ink-2)]">
-                    {product.brand} — {product.name}
+                    {product.brand}: {product.name}
                   </span>
                   <Button
                     variant="secondary"

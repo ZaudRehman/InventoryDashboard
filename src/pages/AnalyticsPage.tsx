@@ -4,6 +4,7 @@ import { Bar, Doughnut, Line } from 'react-chartjs-2'
 import { Alert } from '../components/ui/Alert'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { PageHeader } from '../components/layout/PageHeader'
 import { ChartCard, type ChartColumn } from '../components/analytics/ChartCard'
 import { useI18n, type TranslationKey } from '../lib/i18n'
 import { baseOptions, chartPalette } from '../lib/charts'
@@ -145,11 +146,13 @@ export function AnalyticsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold text-[var(--ink)]">{t('analytics.title')}</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">{t('analytics.subtitle')}</p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        index="02"
+        eyebrow="Insight"
+        title={t('analytics.title')}
+        subtitle={t('analytics.subtitle')}
+      />
 
       <Card>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -204,9 +207,9 @@ export function AnalyticsPage() {
               ['analytics.tile.out', String(data.stockHealth.out)],
               ['analytics.tile.low', String(data.stockHealth.low)],
             ] as Array<[TranslationKey, string]>).map(([label, value]) => (
-              <div key={label} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 border-[var(--line)] bg-[var(--surface)]">
-                <p className="text-xs font-semibold text-[var(--faint)]">{t(label)}</p>
-                <p className="mt-1 text-xl font-bold tabular-nums text-[var(--ink)]">{value}</p>
+              <div key={label} className="border-t-2 border-[var(--ink)] pt-4">
+                <p className="eyebrow">{t(label)}</p>
+                <p className="num mt-4 text-[clamp(22px,2vw,26px)] leading-[1.05] tracking-[-0.05em] text-[var(--ink)] [overflow-wrap:anywhere]">{value}</p>
               </div>
             ))}
           </div>

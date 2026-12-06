@@ -6,6 +6,7 @@ import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { ProductPhotoGallery } from '../components/products/ProductPhotoGallery'
 import { TextField } from '../components/ui/TextField'
 import { useToast } from '../components/ui/ToastProvider'
 import { useAuth } from '../hooks/useAuth'
@@ -269,47 +270,6 @@ export function ProductDetailPage() {
     onError: () => showToast(t('toast.actionFailed'), 'error'),
   })
 
-  const photo = useMutation({
-    mutationFn: async (file: File) => {
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-        setFormError('product.photo.invalidType')
-        return
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        setFormError('product.photo.tooLarge')
-        return
-      }
-      const extension = file.type.split('/')[1] ?? 'jpg'
-      const path = `${id}/${crypto.randomUUID()}.${extension}`
-      const { error: uploadError } = await supabase.storage
-        .from('product-photos')
-        .upload(path, file, { upsert: true, contentType: file.type })
-      if (uploadError) throw uploadError
-      const { error: updateError } = await supabase.rpc('update_product', {
-        p_id: id,
-        p_photo_path: path,
-      })
-      if (updateError) throw updateError
-    },
-    onSuccess: () => {
-      invalidateAll()
-      showToast(t('product.saved'), 'success')
-    },
-    onError: () => showToast(t('product.photo.uploadFailed'), 'error'),
-  })
-
-  const removePhoto = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.rpc('update_product', { p_id: id, p_photo_path: '' })
-      if (error) throw error
-    },
-    onSuccess: () => {
-      invalidateAll()
-      showToast(t('product.saved'), 'success')
-    },
-    onError: () => showToast(t('toast.actionFailed'), 'error'),
-  })
-
   function field(key: keyof FormValues, label: TranslationKey, type = 'text') {
     return (
       <TextField
@@ -345,9 +305,6 @@ export function ProductDetailPage() {
   }
 
   const status = productStatus(product, settingsQuery.data?.low_stock_threshold ?? 0)
-  const imageUrl = product.photo_path
-    ? supabase.storage.from('product-photos').getPublicUrl(product.photo_path).data.publicUrl
-    : null
   const historyTotal = movements.data?.count ?? 0
   const historyPages = Math.max(1, Math.ceil(historyTotal / 25))
 
@@ -358,8 +315,8 @@ export function ProductDetailPage() {
           <Link to="/products" className="text-sm font-medium text-[var(--accent)] hover:underline text-[var(--accent)]">
             ← {t('product.back')}
           </Link>
-          <h1 className="mt-2 text-2xl font-bold text-[var(--ink)]">
-            {product.brand} — {product.name}
+          <h1 className="display mt-3 text-[var(--ink)]">
+            {product.brand}: {product.name}
           </h1>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-[var(--muted)]">
             <Badge tone={status === 'out' ? 'danger' : status === 'low' ? 'warning' : 'success'}>
@@ -379,40 +336,19 @@ export function ProductDetailPage() {
         ) : null}
       </div>
 
+      <ProductPhotoGallery
+        productId={product.id}
+        productName={product.name}
+        brand={product.brand}
+        canEdit={canEdit}
+        onChanged={() => void invalidateAll()}
+      />
+
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <h2 className="text-lg font-semibold text-[var(--ink)]">
             {t('product.section.details')}
           </h2>
-
-          {imageUrl ? (
-            <div className="mt-4 flex items-center gap-3">
-              <img src={imageUrl} alt={product.name} className="h-24 w-24 rounded-lg object-cover" />
-              {canEdit ? (
-                <Button variant="ghost" onClick={() => removePhoto.mutate()}>
-                  {t('product.photo.remove')}
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
-
-          {canEdit ? (
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <label className="inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-[var(--line-strong)] px-3 text-sm font-medium border-[var(--line-strong)]">
-                {t('product.photo.upload')}
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="sr-only"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0]
-                    event.target.value = ''
-                    if (file) photo.mutate(file)
-                  }}
-                />
-              </label>
-            </div>
-          ) : null}
 
           {formError ? (
             <div className="mt-3"><Alert tone="error">{t(formError)}</Alert></div>
@@ -618,8 +554,8 @@ export function ProductDetailPage() {
                     {entry.change > 0 ? '+' : ''}{entry.change}
                   </td>
                   <td className="px-3 py-2">{t(MOVEMENT_TYPE_KEY[entry.type])}</td>
-                  <td dir="auto" className="px-3 py-2">{entry.reference ?? '—'}</td>
-                  <td dir="auto" className="px-3 py-2">{entry.note ?? '—'}</td>
+                  <td dir="auto" className="px-3 py-2">{entry.reference ?? '-'}</td>
+                  <td dir="auto" className="px-3 py-2">{entry.note ?? '-'}</td>
                   <td className="px-3 py-2">{entry.actor}</td>
                 </tr>
               ))}
@@ -679,12 +615,12 @@ export function ProductDetailPage() {
                     <td className="px-3 py-2">{change.actor}</td>
                     <td className="px-3 py-2">
                       {change.old_price === change.new_price
-                        ? '—'
+                        ? '-'
                         : `${formatMoney(change.old_price, language, settingsQuery.data?.currency ?? 'SAR')} → ${formatMoney(change.new_price, language, settingsQuery.data?.currency ?? 'SAR')}`}
                     </td>
                     <td className="px-3 py-2">
                       {change.old_cost === change.new_cost
-                        ? '—'
+                        ? '-'
                         : `${formatMoney(change.old_cost, language, settingsQuery.data?.currency ?? 'SAR')} → ${formatMoney(change.new_cost, language, settingsQuery.data?.currency ?? 'SAR')}`}
                     </td>
                   </tr>

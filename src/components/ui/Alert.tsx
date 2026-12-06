@@ -4,19 +4,19 @@ import { cn } from '../../lib/utils'
 type Tone = 'error' | 'success' | 'info'
 
 const TONES: Record<Tone, string> = {
-  error:
-    'border-[var(--bad)] bg-[var(--bad-soft)] text-[var(--bad)] border-[var(--bad)] bg-[var(--bad-soft)] text-[var(--bad)]',
-  success:
-    'border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)] border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]',
-  info:
-    'border-[var(--line-strong)] bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent-soft)] bg-[var(--accent-soft)] text-[var(--accent)]',
+  error: 'border-l-[var(--bad)] text-[var(--bad)]',
+  success: 'border-l-[var(--ok)] text-[var(--ok)]',
+  info: 'border-l-[var(--ink)] text-[var(--ink)]',
 }
 
 export function Alert({ tone = 'info', children }: { tone?: Tone; children: ReactNode }) {
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={cn('rounded-lg border px-3 py-2.5 text-sm', TONES[tone])}
+      className={cn(
+        'rounded-sm border border-[var(--line)] border-l-2 bg-[var(--surface-2)] px-4 py-3 text-[13px]',
+        TONES[tone],
+      )}
     >
       {children}
     </div>

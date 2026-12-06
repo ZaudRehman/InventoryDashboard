@@ -8,13 +8,12 @@ const DOTS: Record<Tone, string> = {
   warning: 'bg-[var(--warn)]',
   danger: 'bg-[var(--bad)]',
   neutral: 'bg-[var(--faint)]',
-  info: 'bg-[var(--accent)]',
+  info: 'bg-[var(--ink)]',
 }
 
-/** Quiet status marker: text carries the meaning, the dot only reinforces it. */
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-2)]">
+    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ink-2)]">
       <span aria-hidden="true" className={cn('h-1.5 w-1.5 shrink-0 rounded-full', DOTS[tone])} />
       {children}
     </span>

@@ -12,22 +12,24 @@ supabase db push
 
 Apply `0001_auth_foundation.sql`, then `0002_inventory.sql`, then
 `0003_product_details.sql`, then `0004_invoicing.sql`, then
-`0005_quotations.sql`, then `0006_analytics.sql`.
+`0005_quotations.sql`, then `0006_analytics.sql`, `0007_product_grid.sql`,
+`0008_document_pdfs.sql`, `0009_document_line_timestamps.sql`,
+`0010_lychee_document_layout.sql`, `0011_product_codes.sql`.
 
 The auth migration creates:
 
-- `public.user_role` — `admin | sales | warehouse | viewer`
-- `public.profiles` — one row per auth user, **inactive by default**
-- `public.audit_log` — append-only record of every profile change
+- `public.user_role`: `admin | sales | warehouse | viewer`
+- `public.profiles`: one row per auth user, **inactive by default**
+- `public.audit_log`: append-only record of every profile change
 - triggers that create/sync profiles from `auth.users`
 - `has_role()`, `is_active_user()`, `current_role()` helpers used by RLS
 - `admin_update_profile()` and `update_my_profile()` RPCs
 
 The inventory migration creates:
 
-- `public.settings` — company defaults including the global low-stock threshold
-- `public.products` — catalogue with a cached, trigger-maintained `quantity`
-- `public.stock_movements` — append-only movement ledger; inserting a row is the
+- `public.settings`: company defaults including the global low-stock threshold
+- `public.products`: catalogue with a cached, trigger-maintained `quantity`
+- `public.stock_movements`: append-only movement ledger; inserting a row is the
   only way quantity changes
 - `get_inventory_dashboard()`, `get_inventory_brands()`, `import_products()` and
   `admin_update_settings()` RPCs
@@ -61,9 +63,22 @@ The quotations migration adds:
 
 The analytics migration adds:
 
-- `get_analytics()` — one aggregation of stock, movements, sales, customers,
+- `get_analytics()`: one aggregation of stock, movements, sales, customers,
   fast/slow movers and dead stock for the supplied filters
-- `get_analytics_categories()` — distinct active categories for the filter UI
+- `get_analytics_categories()`: distinct active categories for the filter UI
+
+The PDF migrations add:
+
+- `documents.pdf_files`, `get_document_pdf_payload()`, `mark_document_pdf()` and
+  a private `document-pdfs` storage bucket
+- `document_lines.created_at`, used to order lines in document reads
+
+The product-grid migration adds:
+
+- `products.custom_fields` and `settings.product_columns`
+- validated RPCs to add/rename/delete/merge columns and to create, batch-create,
+  edit custom values, and archive products
+- no runtime DDL: custom columns are metadata plus JSONB values
 
 ## 2. Auth settings (Dashboard → Authentication)
 
@@ -143,7 +158,23 @@ view then embeds a TLV QR with seller name, VAT number, timestamp, total and VAT
 amount. Later ZATCA phases may require submission to the authority, which is not
 implemented here.
 
-## 7. Where rate limiting actually happens
+## 7. Deploy the PDF function
+
+```bash
+supabase link --project-ref <your-project-ref>
+supabase functions deploy generate-document-pdf
+```
+
+`config.toml` keeps JWT verification on. The function verifies the caller's
+session and role through `get_document_pdf_payload()` before rendering anything.
+Supabase injects `SUPABASE_SERVICE_ROLE_KEY` into the function at runtime; it is
+used only for storage upload and signed URLs and is never sent to the browser.
+
+The embedded font files and their SIL Open Font Licence are in
+`functions/generate-document-pdf/fonts/`. Do not remove them; without the font,
+Arabic text renders incorrectly.
+
+## 8. Where rate limiting actually happens
 
 The UI delays repeated failed logins, but an attacker can bypass the UI. Real
 protection is the server-side rate limit and CAPTCHA configured in step 2.

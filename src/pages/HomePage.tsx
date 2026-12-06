@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Alert } from '../components/ui/Alert'
 import { Badge } from '../components/ui/Badge'
+import { PageHeader } from '../components/layout/PageHeader'
 import { CompanySettingsCard } from '../components/settings/CompanySettingsCard'
 import { ButtonLink } from '../components/ui/ButtonLink'
 import { Button } from '../components/ui/Button'
@@ -62,11 +63,13 @@ export function HomePage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold text-[var(--ink)]">{t('home.title')}</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">{t('home.subtitle')}</p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        index="06"
+        eyebrow="Account"
+        title={t('home.title')}
+        subtitle={t('home.subtitle')}
+      />
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
@@ -79,7 +82,7 @@ export function HomePage() {
               <dt className="text-[var(--faint)]">{t('common.role')}</dt>
               <dd>
                 <Badge tone="info">
-                  {role ? t(`roles.${role}` as TranslationKey) : '—'}
+                  {role ? t(`roles.${role}` as TranslationKey) : '-'}
                 </Badge>
               </dd>
             </div>

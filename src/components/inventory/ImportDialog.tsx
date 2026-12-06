@@ -37,6 +37,8 @@ export function ImportDialog({
   const [headers, setHeaders] = useState<string[]>([])
   const [rawRows, setRawRows] = useState<string[][]>([])
   const [headerRow, setHeaderRow] = useState(1)
+  const [preset, setPreset] = useState<'generic' | 'plato'>('generic')
+  const [manualMapping, setManualMapping] = useState(false)
   const [mapping, setMapping] = useState<ImportMapping>(guessMapping([]))
   const [updateExisting, setUpdateExisting] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -46,8 +48,33 @@ export function ImportDialog({
   useEffect(() => {
     const header = rawRows[headerRow - 1] ?? []
     setHeaders(header)
-    setMapping(guessMapping(header))
-  }, [rawRows, headerRow])
+    if (!manualMapping) setMapping(guessMapping(header))
+  }, [rawRows, headerRow, manualMapping])
+
+  function applyPreset(next: 'generic' | 'plato') {
+    setPreset(next)
+    if (next === 'plato') {
+      // Fixed layout of the PLATO STOCK workbook: A brand, B product,
+      // G unit price, Z current quantity.
+      setManualMapping(true)
+      setHeaderRow(3)
+      setMapping({
+        brand: 0,
+        name: 1,
+        sku: null,
+        name_ar: null,
+        category: null,
+        quantity: 25,
+        unit_price: 6,
+        cost_price: null,
+        reorder_level: null,
+        pieces_per_carton: null,
+      })
+    } else {
+      setManualMapping(false)
+      setHeaderRow(1)
+    }
+  }
 
   // Recompute whenever the user corrects a mapping or the header row.
   const records = useMemo(
@@ -65,6 +92,8 @@ export function ImportDialog({
     setHeaders([])
     setRawRows([])
     setHeaderRow(1)
+    setPreset('generic')
+    setManualMapping(false)
     setMapping(guessMapping([]))
     setUpdateExisting(false)
     setErrorKey(null)
@@ -84,6 +113,8 @@ export function ImportDialog({
         return
       }
       setRawRows(grid)
+      setPreset('generic')
+      setManualMapping(false)
       setHeaderRow(1)
       setFileName(file.name)
     } catch {
@@ -173,7 +204,7 @@ export function ImportDialog({
                     key={`${error.row}-${index}`}
                     className="border-b border-[var(--line)] px-3 py-2 text-xs text-[var(--muted)] last:border-0 border-[var(--line)] text-[var(--muted)]"
                   >
-                    #{error.row} {error.name} — {error.message}
+                    #{error.row} {error.name}: {error.message}
                   </li>
                 ))}
               </ul>
@@ -207,6 +238,19 @@ export function ImportDialog({
                 />
               </label>
             </div>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-xs text-[var(--muted)]">
+                {t('import.preset')}
+                <select
+                  value={preset}
+                  onChange={(event) => applyPreset(event.target.value as 'generic' | 'plato')}
+                  className="h-9 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-sm"
+                >
+                  <option value="generic">{t('import.preset.generic')}</option>
+                  <option value="plato">{t('import.preset.plato')}</option>
+                </select>
+              </label>
+            </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {IMPORT_FIELDS.map((field: ImportFieldKey) => (
                 <label key={field} className="flex flex-col gap-1">
@@ -215,16 +259,17 @@ export function ImportDialog({
                   </span>
                   <select
                     value={mapping[field] ?? ''}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      setManualMapping(true)
                       setMapping((current) => ({
                         ...current,
                         [field]: event.target.value === '' ? null : Number(event.target.value),
                       }))
-                    }
+                    }}
                     disabled={busy}
                     className="min-h-9 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-sm border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-2)]"
                   >
-                    <option value="">—</option>
+                    <option value="">-</option>
                     {headers.map((header, index) => (
                       <option key={`${header}-${index}`} value={index}>
                         {header || `#${index + 1}`}
@@ -279,7 +324,7 @@ export function ImportDialog({
                 <ul className="mt-1 max-h-28 overflow-y-auto text-xs text-[var(--bad)]">
                   {validationErrors.slice(0, 20).map((error, index) => (
                     <li key={`${error.row}-${index}`}>
-                      #{error.row} — {t(error.messageKey)}
+                      #{error.row}: {t(error.messageKey)}
                     </li>
                   ))}
                 </ul>

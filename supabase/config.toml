@@ -1,0 +1,5 @@
+[functions.generate-document-pdf]
+verify_jwt = true
+
+[functions.document-jobs]
+verify_jwt = false

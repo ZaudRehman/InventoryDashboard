@@ -4,6 +4,7 @@ import type {
   DocumentStatus,
   InvoiceLineInput,
   PaymentMethod,
+  ZatcaStatus,
 } from '../types/database'
 
 export type InvoiceTotals = {
@@ -78,6 +79,8 @@ export const DOCUMENT_STATUS_KEY: Record<DocumentStatus, TranslationKey> = {
   accepted: 'invoice.status.accepted',
   rejected: 'invoice.status.rejected',
   expired: 'invoice.status.expired',
+  superseded: 'invoice.status.superseded',
+  converted: 'invoice.status.converted',
 }
 
 export const PAYMENT_METHOD_KEY: Record<PaymentMethod, TranslationKey> = {
@@ -89,7 +92,35 @@ export const PAYMENT_METHOD_KEY: Record<PaymentMethod, TranslationKey> = {
 
 export const DELIVERY_STATUS_KEY: Record<DeliveryStatus, TranslationKey> = {
   not_delivered: 'invoice.delivery.notDelivered',
+  partly_delivered: 'invoice.delivery.partly',
   delivered: 'invoice.delivery.delivered',
+}
+
+export function computeInvoiceBalance(total: number, paid: number, credited: number) {
+  const applied = paid + credited
+  return {
+    balance: Math.max(0, Number((total - applied).toFixed(2))),
+    creditNoteTotal: Number(credited.toFixed(2)),
+    refundDue: Math.max(0, Number((applied - total).toFixed(2))),
+    paymentStatus: applied <= 0
+      ? 'unpaid'
+      : paid > total
+        ? 'overpaid'
+        : applied > total
+          ? 'credit_balance'
+          : applied >= total
+            ? 'paid'
+            : 'part_paid',
+  } as const
+}
+
+export const ZATCA_STATUS_KEY: Record<ZatcaStatus, TranslationKey> = {
+  not_applicable: 'invoice.zatca.notApplicable',
+  pending: 'invoice.zatca.pending',
+  cleared: 'invoice.zatca.cleared',
+  reported: 'invoice.zatca.reported',
+  rejected: 'invoice.zatca.rejected',
+  warning: 'invoice.zatca.warning',
 }
 
 export const DOCUMENT_TYPE_KEY = {

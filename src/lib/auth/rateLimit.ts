@@ -20,7 +20,7 @@ export interface LoginBackoff {
 }
 
 /**
- * A courtesy delay after repeated failures. This is NOT a security control —
+ * A courtesy delay after repeated failures. This is NOT a security control.
  * real rate limiting is enforced by Supabase Auth (see supabase/README.md).
  */
 export function createLoginBackoff(storage: StorageLike, now: () => number): LoginBackoff {

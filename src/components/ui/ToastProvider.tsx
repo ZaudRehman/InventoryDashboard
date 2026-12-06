@@ -78,7 +78,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             className={cn(
-              'pointer-events-auto flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg',
+              'pointer-events-auto flex items-start justify-between gap-3 rounded-sm border px-4 py-3 text-[13px]',
               TONES[toast.tone],
             )}
           >

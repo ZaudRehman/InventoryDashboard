@@ -45,6 +45,9 @@ const dashboard: DashboardResponse = {
       reorder_level: null,
       pieces_per_carton: null,
       photo_path: null,
+      has_photos: false,
+      unit: 'PCS',
+      custom_fields: {},
       notes: null,
       wattage: null,
       colour_temperature: null,
@@ -56,7 +59,7 @@ const dashboard: DashboardResponse = {
       updated_at: '2026-01-01T00:00:00Z',
     },
   ],
-  totals: { products: 1, pieces: 4, value: 102, out: 0, low: 1, noPrice: 0 },
+  totals: { products: 1, pieces: 4, value: 102, out: 0, low: 1, noPrice: 0, noPhoto: 0 },
   filtered: { count: 1, pieces: 4, value: 102 },
 }
 

@@ -1,9 +1,13 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import { LayoutGrid, List } from 'lucide-react'
+import { ProductThumb } from '../components/products/ProductThumb'
 import { Alert } from '../components/ui/Alert'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
+import { ButtonLink } from '../components/ui/ButtonLink'
+import { PageHeader } from '../components/layout/PageHeader'
 import { Card } from '../components/ui/Card'
 import { useToast } from '../components/ui/ToastProvider'
 
@@ -46,27 +50,35 @@ function Tile({
   label,
   value,
   tone = 'neutral',
+  onClick,
+  className,
 }: {
   label: TranslationKey
   value: string
   tone?: 'neutral' | 'danger' | 'warning'
+  onClick?: () => void
+  className?: string
 }) {
-  return (
-    <div
-      className={cn(
-        'rounded-xl border p-4',
-        tone === 'danger'
-          ? 'border-[var(--bad)] bg-[var(--bad-soft)] border-[var(--bad)] bg-[var(--bad-soft)]'
-          : tone === 'warning'
-            ? 'border-[var(--warn)] bg-[var(--warn-soft)] border-[var(--warn)] bg-[var(--warn-soft)]'
-            : 'border-[var(--line)] bg-[var(--surface)] border-[var(--line)] bg-[var(--surface)]',
-      )}
-    >
-      <p className="text-xs font-semibold text-[var(--faint)]">
-        <T>{label}</T>
-      </p>
-      <p className="mt-1 text-xl font-bold tabular-nums text-[var(--ink)]">{value}</p>
-    </div>
+  const body = (
+    <>
+      <p className="eyebrow"><T>{label}</T></p>
+      <p className="num mt-4 text-[clamp(22px,2vw,26px)] leading-[1.05] tracking-[-0.05em] text-[var(--ink)] [overflow-wrap:anywhere]">{value}</p>
+    </>
+  )
+  const style = cn(
+    'w-full border-t-2 pt-4 text-start',
+    className,
+    onClick ? 'hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]' : '',
+    tone === 'danger'
+      ? 'border-[var(--bad)]'
+      : tone === 'warning'
+        ? 'border-[var(--warn)]'
+        : 'border-[var(--ink)]',
+  )
+  return onClick ? (
+    <button type="button" onClick={onClick} className={style}>{body}</button>
+  ) : (
+    <div className={style}>{body}</div>
   )
 }
 
@@ -91,15 +103,16 @@ export function DashboardPage() {
   })
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(50)
-  const [expanded, setExpanded] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [thresholdDraft, setThresholdDraft] = useState('')
+  const [view, setView] = useState<'table' | 'grid'>('table')
+  const [noPhoto, setNoPhoto] = useState(false)
 
   const canEditSettings = hasPermission(role, 'settings.write')
   const canImport = hasPermission(role, 'products.write')
 
   const inventory = useQuery({
-    queryKey: ['inventory', debouncedSearch, brand, status, sort.column, sort.dir, page, pageSize],
+    queryKey: ['inventory', debouncedSearch, brand, status, noPhoto, sort.column, sort.dir, page, pageSize],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_inventory_dashboard', {
         p_search: debouncedSearch,
@@ -109,6 +122,7 @@ export function DashboardPage() {
         p_dir: sort.dir,
         p_limit: pageSize,
         p_offset: page * pageSize,
+        p_no_photo: noPhoto,
       })
       if (error) throw error
       return data
@@ -192,9 +206,9 @@ export function DashboardPage() {
     return sort.dir === 'asc' ? '↑' : '↓'
   }
 
-  function header(column: SortColumn, label: TranslationKey): ReactNode {
+  function header(column: SortColumn, label: TranslationKey, className = ''): ReactNode {
     return (
-      <th scope="col" aria-sort={sort.column === column ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className="px-3 py-2 text-start font-semibold">
+      <th scope="col" aria-sort={sort.column === column ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={cn('px-3 py-2 text-start font-semibold', className)}>
         <button
           type="button"
           onClick={() => changeSort(column)}
@@ -210,6 +224,7 @@ export function DashboardPage() {
     setSearch('')
     setBrand('')
     setStatus('')
+    setNoPhoto(false)
     resetPage()
   }
 
@@ -223,6 +238,7 @@ export function DashboardPage() {
         p_dir: sort.dir,
         p_limit: 100000,
         p_offset: 0,
+        p_no_photo: noPhoto,
       })
       if (error || !data) throw error
       const rows: unknown[][] = [
@@ -265,32 +281,65 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--ink)]">
-            {t('dashboard.title')}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            {t('dashboard.subtitle')}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => void exportCsv()}>
-            {t('dashboard.export')}
-          </Button>
-          {canImport ? (
-            <Button onClick={() => setImportOpen(true)}>{t('dashboard.import')}</Button>
-          ) : null}
-        </div>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        index="01"
+        eyebrow="Overview"
+        title={t('dashboard.title')}
+        subtitle={t('dashboard.subtitle')}
+        actions={
+          <>
+            <div className="flex rounded-sm border border-[var(--line)] p-0.5" role="group" aria-label={t('dashboard.view.table')}>
+              <button
+                type="button"
+                onClick={() => setView('table')}
+                aria-pressed={view === 'table'}
+                className={cn(
+                  'inline-flex min-h-8 items-center gap-1.5 rounded-sm px-2 text-[12px]',
+                  view === 'table' ? 'bg-[var(--accent)] text-[var(--page)]' : 'text-[var(--muted)] hover:text-[var(--ink)]',
+                )}
+              >
+                <List size={13} />
+                {t('dashboard.view.table')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('grid')}
+                aria-pressed={view === 'grid'}
+                className={cn(
+                  'inline-flex min-h-8 items-center gap-1.5 rounded-sm px-2 text-[12px]',
+                  view === 'grid' ? 'bg-[var(--accent)] text-[var(--page)]' : 'text-[var(--muted)] hover:text-[var(--ink)]',
+                )}
+              >
+                <LayoutGrid size={13} />
+                {t('dashboard.view.grid')}
+              </button>
+            </div>
+            <Button variant="secondary" onClick={() => void exportCsv()}>
+              {t('dashboard.export')}
+            </Button>
+            {canImport ? (
+              <>
+                <Button variant="secondary" onClick={() => setImportOpen(true)}>
+                  {t('dashboard.import')}
+                </Button>
+                <ButtonLink to="/products/manage">{t('grid.nav')}</ButtonLink>
+              </>
+            ) : null}
+          </>
+        }
+      />
 
       {inventory.isError ? <Alert tone="error">{t('auth.error.generic')}</Alert> : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
         <Tile label="dashboard.tiles.products" value={String(totals?.products ?? 0)} />
         <Tile label="dashboard.tiles.pieces" value={String(totals?.pieces ?? 0)} />
-        <Tile label="dashboard.tiles.value" value={formatMoney(totals?.value ?? 0, language, currency)} />
+        <Tile
+          label="dashboard.tiles.value"
+          value={formatMoney(totals?.value ?? 0, language, currency)}
+          className="xl:col-span-2"
+        />
         <Tile
           label="dashboard.tiles.out"
           value={String(totals?.out ?? 0)}
@@ -305,6 +354,15 @@ export function DashboardPage() {
           label="dashboard.tiles.noPrice"
           value={String(totals?.noPrice ?? 0)}
           tone={totals?.noPrice ? 'warning' : 'neutral'}
+        />
+        <Tile
+          label="dashboard.tile.noPhoto"
+          value={String(totals?.noPhoto ?? 0)}
+          tone={totals?.noPhoto ? 'warning' : 'neutral'}
+          onClick={() => {
+            setNoPhoto((current) => !current)
+            resetPage()
+          }}
         />
       </div>
 
@@ -364,6 +422,20 @@ export function DashboardPage() {
               <option value="low">{t('dashboard.status.low')}</option>
               <option value="ok">{t('dashboard.status.ok')}</option>
             </select>
+          </label>
+
+          <label className="flex min-h-10 items-center gap-2 rounded-sm border border-[var(--line)] px-3 text-[12px]">
+            <input
+              type="checkbox"
+              checked={noPhoto}
+              onChange={(event) => {
+                setNoPhoto(event.target.checked)
+                resetPage()
+              }}
+            />
+            <span>
+              {t('dashboard.filters.noPhoto')} ({totals?.noPhoto ?? 0})
+            </span>
           </label>
 
           <Button variant="ghost" onClick={clearFilters}>
@@ -436,17 +508,36 @@ export function DashboardPage() {
         </div>
       </Card>
 
+      {view === 'table' ? (
       <Card className="overflow-hidden !p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[52rem] border-collapse text-sm">
-            <thead className="bg-[var(--surface-2)] text-xs font-semibold text-[var(--muted)] bg-[var(--surface-2)] text-[var(--muted)]">
+        <div className="max-h-[62vh] overflow-auto">
+          <table className="w-full min-w-[86rem] border-collapse text-sm">
+            <thead className="sticky top-0 z-20 bg-[var(--surface-2)] text-xs font-semibold text-[var(--muted)]">
               <tr>
-                {header('brand', 'dashboard.columns.brand')}
-                {header('name', 'dashboard.columns.product')}
-                {header('quantity', 'dashboard.columns.quantity')}
-                {header('unit_price', 'dashboard.columns.unitPrice')}
-                {header('status', 'dashboard.columns.status')}
-                <th scope="col" className="px-3 py-2 text-start font-semibold">
+                <th scope="col" className="sticky start-0 z-30 w-12 bg-[var(--surface-2)] px-3 py-2 text-start font-semibold">
+                  {t('dashboard.columns.photo')}
+                </th>
+                {header('brand', 'dashboard.columns.brand', 'sticky start-[3rem] z-30 w-40 bg-[var(--surface-2)] whitespace-nowrap')}
+                {header('name', 'dashboard.columns.product', 'sticky start-[13rem] z-30 w-56 bg-[var(--surface-2)] whitespace-nowrap')}
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-start font-semibold">
+                  {t('dashboard.details.sku')}
+                </th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-start font-semibold">
+                  {t('dashboard.details.category')}
+                </th>
+                {header('quantity', 'dashboard.columns.quantity', 'whitespace-nowrap')}
+                {header('unit_price', 'dashboard.columns.unitPrice', 'whitespace-nowrap')}
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-start font-semibold">
+                  {t('dashboard.details.costPrice')}
+                </th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-start font-semibold">
+                  {t('dashboard.details.reorder')}
+                </th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-start font-semibold">
+                  {t('dashboard.details.carton')}
+                </th>
+                {header('status', 'dashboard.columns.status', 'whitespace-nowrap')}
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-start font-semibold">
                   {t('dashboard.columns.actions')}
                 </th>
               </tr>
@@ -454,74 +545,70 @@ export function DashboardPage() {
             <tbody>
               {inventory.isLoading ? (
                 <tr>
-                  <td colSpan={6} className="px-3 py-10 text-center text-[var(--faint)]">
+                  <td colSpan={12} className="px-3 py-10 text-center text-[var(--faint)]">
                     {t('dashboard.loading')}
                   </td>
                 </tr>
               ) : products.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-3 py-10 text-center text-[var(--faint)]">
+                  <td colSpan={12} className="px-3 py-10 text-center text-[var(--faint)]">
                     {t('dashboard.noProducts')}
                   </td>
                 </tr>
               ) : (
                 products.map((product) => {
                   const state = productStatus(product, threshold)
-                  const isExpanded = expanded === product.id
                   return (
-                    <tr
-                      key={product.id}
-                      className="border-t border-[var(--line)] align-top border-[var(--line)]"
-                    >
-                      <td className="px-3 py-3 font-medium text-[var(--ink)]">
+                    <tr key={product.id} className="border-t border-[var(--line)] align-middle">
+                      <td className="sticky start-0 z-10 w-12 bg-[var(--surface)] px-3 py-3">
+                        <ProductThumb
+                          path={product.photo_path}
+                          name={product.name}
+                          brand={product.brand}
+                          size={40}
+                        />
+                      </td>
+                      <td className="sticky start-[3rem] z-10 w-40 bg-[var(--surface)] px-3 py-3 font-medium text-[var(--ink)]">
                         {product.brand}
                       </td>
-                      <td className="px-3 py-3">
-                        <Link
-                          to={`/products/${product.id}`}
-                          dir="auto"
-                          className="font-medium text-[var(--accent)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] text-[var(--accent)]"
-                        >
-                          {product.name}
-                        </Link>
-                        {product.unit_price === null ? (
-                          <Badge tone="danger">{t('dashboard.noPrice')}</Badge>
-                        ) : null}
+                      <td className="sticky start-[13rem] z-10 w-56 bg-[var(--surface)] px-3 py-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            to={`/products/${product.id}`}
+                            dir="auto"
+                            className="font-medium text-[var(--accent)] hover:underline"
+                          >
+                            {product.name}
+                          </Link>
+                          {product.unit_price === null ? (
+                            <Badge tone="danger">{t('dashboard.noPrice')}</Badge>
+                          ) : null}
+                        </div>
                       </td>
-                      <td className="px-3 py-3 tabular-nums">{product.quantity}</td>
-                      <td className="px-3 py-3 tabular-nums">
+                      <td dir="ltr" className="whitespace-nowrap px-3 py-3 tabular-nums text-[12px]">
+                        {product.sku || '-'}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[12px]">{product.category || '-'}</td>
+                      <td className="whitespace-nowrap px-3 py-3 tabular-nums">{product.quantity}</td>
+                      <td className="whitespace-nowrap px-3 py-3 tabular-nums">
                         {formatMoney(product.unit_price, language, currency)}
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="whitespace-nowrap px-3 py-3 tabular-nums">
+                        {formatMoney(product.cost_price, language, currency)}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 tabular-nums">
+                        {product.reorder_level ?? '-'}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 tabular-nums">
+                        {product.pieces_per_carton ?? '-'}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3">
                         <Badge tone={STATUS_TONE[state]}>{t(STATUS_KEY[state])}</Badge>
                       </td>
-                      <td className="px-3 py-3">
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          onClick={() => setExpanded(isExpanded ? null : product.id)}
-                          className="rounded px-2 py-1 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] text-[var(--accent)] dark:hover:bg-[var(--accent-soft)]"
-                        >
-                          {isExpanded ? '−' : '+'}
-                        </button>
-                        {isExpanded ? (
-                          <dl className="mt-2 grid w-56 gap-1 rounded-lg bg-[var(--page)] p-3 text-xs bg-[var(--surface-2)]">
-                            <Detail label="dashboard.details.sku" value={product.sku} />
-                            <Detail label="dashboard.details.category" value={product.category} />
-                            <Detail
-                              label="dashboard.details.costPrice"
-                              value={formatMoney(product.cost_price, language, currency)}
-                            />
-                            <Detail
-                              label="dashboard.details.reorder"
-                              value={product.reorder_level === null ? '—' : String(product.reorder_level)}
-                            />
-                            <Detail
-                              label="dashboard.details.carton"
-                              value={product.pieces_per_carton === null ? '—' : String(product.pieces_per_carton)}
-                            />
-                          </dl>
-                        ) : null}
+                      <td className="whitespace-nowrap px-3 py-3">
+                        <Link to={`/products/${product.id}`} className="text-[12px] text-[var(--accent)] hover:underline">
+                          {t('invoice.list.open')}
+                        </Link>
                       </td>
                     </tr>
                   )
@@ -575,6 +662,88 @@ export function DashboardPage() {
           </div>
         </div>
       </Card>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {inventory.isLoading ? (
+              <p className="col-span-full py-10 text-center text-[12px] text-[var(--faint)]">{t('dashboard.loading')}</p>
+            ) : products.length === 0 ? (
+              <p className="col-span-full py-10 text-center text-[12px] text-[var(--faint)]">{t('dashboard.noProducts')}</p>
+            ) : (
+              products.map((product) => {
+                const state = productStatus(product, threshold)
+                return (
+                  <Link
+                    key={product.id}
+                    to={`/products/${product.id}`}
+                    className="panel group flex flex-col overflow-hidden transition-colors hover:border-[var(--line-strong)]"
+                  >
+                    <div className="flex aspect-[4/3] w-full items-center justify-center border-b border-[var(--line)] bg-[var(--surface-2)] p-3">
+                      <ProductThumb
+                        path={product.photo_path}
+                        name={product.name}
+                        brand={product.brand}
+                        fill
+                      />
+                    </div>
+                    <div className="flex flex-1 flex-col p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="eyebrow">{product.brand}</p>
+                        <span dir="ltr" className="num text-[10px] text-[var(--faint)]">{product.sku || '-'}</span>
+                      </div>
+                      <p dir="auto" className="mt-2 line-clamp-2 min-h-[2.5rem] text-[13px] font-medium leading-snug">
+                        {product.name}
+                      </p>
+                      <p className="mt-1 truncate text-[11px] text-[var(--faint)]">{product.category || '-'}</p>
+                      {product.unit_price === null ? (
+                        <div className="mt-3"><Badge tone="danger">{t('dashboard.noPrice')}</Badge></div>
+                      ) : (
+                        <p className="num mt-3 text-[15px] font-medium">{formatMoney(product.unit_price, language, currency)}</p>
+                      )}
+                      <div className="mt-auto flex items-center justify-between gap-2 border-t border-[var(--line)] pt-3">
+                        <Badge tone={STATUS_TONE[state]}>{t(STATUS_KEY[state])}</Badge>
+                        <span className="num text-[11px] text-[var(--faint)]">{product.quantity} PCS</span>
+                      </div>
+                    </div>
+                  </Link>
+                )
+              })
+            )}
+          </div>
+
+          <div className="panel flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-[var(--muted)]">
+            <span>
+              {t('dashboard.pagination.summary', {
+                from: (filtered?.count ?? 0) === 0 ? 0 : page * pageSize + 1,
+                to: Math.min((page + 1) * pageSize, filtered?.count ?? 0),
+                count: filtered?.count ?? 0,
+              })}
+            </span>
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-1">
+                <select
+                  value={pageSize}
+                  onChange={(event) => {
+                    setPageSize(Number(event.target.value))
+                    resetPage()
+                  }}
+                  aria-label={t('dashboard.pagination.pageSize')}
+                  className="rounded-sm border border-[var(--line-strong)] bg-[var(--surface)] px-2 py-1 text-[var(--ink-2)]"
+                >
+                  {[25, 50, 100].map((size) => <option key={size} value={size}>{size}</option>)}
+                </select>
+              </label>
+              <Button variant="secondary" disabled={page === 0} onClick={() => setPage((current) => Math.max(0, current - 1))}>
+                {t('dashboard.pagination.prev')}
+              </Button>
+              <span className="tabular-nums">{page + 1} / {totalPages}</span>
+              <Button variant="secondary" disabled={page >= totalPages - 1} onClick={() => setPage((current) => Math.min(totalPages - 1, current + 1))}>
+                {t('dashboard.pagination.next')}
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
 
       {importOpen ? (
         <Suspense fallback={null}>
@@ -592,14 +761,3 @@ export function DashboardPage() {
   )
 }
 
-function Detail({ label, value }: { label: TranslationKey; value: string | null }) {
-  const { t } = useI18n()
-  return (
-    <div className="flex justify-between gap-3">
-      <dt className="text-[var(--faint)]">{t(label)}</dt>
-      <dd dir="auto" className="font-medium text-[var(--ink-2)]">
-        {value || '—'}
-      </dd>
-    </div>
-  )
-}

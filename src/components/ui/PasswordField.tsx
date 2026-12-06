@@ -9,10 +9,7 @@ export interface PasswordFieldProps extends Omit<InputHTMLAttributes<HTMLInputEl
 }
 
 export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
-  function PasswordField(
-    { label = 'common.password', error, autoCompleteValue, className, ...rest },
-    ref,
-  ) {
+  function PasswordField({ label = 'common.password', error, autoCompleteValue, className, ...rest }, ref) {
     const { t } = useI18n()
     const [visible, setVisible] = useState(false)
     const id = useId()
@@ -20,9 +17,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
 
     return (
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={id} className="text-sm font-medium text-[var(--ink-2)]">
-          {t(label)}
-        </label>
+        <label htmlFor={id} className="eyebrow">{t(label)}</label>
         <div className="relative">
           <input
             ref={ref}
@@ -33,12 +28,9 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
             className={cn(
-              'min-h-11 w-full rounded-lg border bg-[var(--surface)] px-3 py-2 pe-16 text-sm text-[var(--ink)] shadow-sm transition-colors',
-              'placeholder:text-[var(--faint)] focus:outline-none focus:ring-2 focus:ring-offset-1',
-              'bg-[var(--surface)] text-[var(--ink-2)] dark:placeholder:text-[var(--faint)] focus:ring-offset-[var(--surface)]',
-              error
-                ? 'border-[var(--bad)] focus:border-[var(--bad)] focus:ring-[var(--bad)]'
-                : 'border-[var(--line-strong)] focus:border-[var(--accent)] focus:ring-[var(--accent)] border-[var(--line-strong)]',
+              'min-h-11 w-full rounded-sm border bg-[var(--surface)] px-3 pe-20 text-[14px] text-[var(--ink)]',
+              'placeholder:text-[var(--faint)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/15',
+              error ? 'border-[var(--bad)]' : 'border-[var(--line-strong)] hover:border-[var(--muted)]',
               className,
             )}
             {...rest}
@@ -47,14 +39,16 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
             type="button"
             onClick={() => setVisible((current) => !current)}
             aria-label={t(visible ? 'common.hidePassword' : 'common.showPassword')}
-            className="absolute inset-inline-end-1 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-xs font-semibold text-[var(--muted)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] text-[var(--muted)] dark:hover:bg-[var(--surface-2)]"
+            className="absolute end-2 top-1/2 -translate-y-1/2 rounded-sm bg-[var(--surface)] px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-[var(--muted)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
-            {visible ? t('common.hidePassword') : t('common.showPassword')}
+            {visible ? 'Hide' : 'Show'}
           </button>
         </div>
         {error ? (
-          <p id={errorId} className="text-xs font-medium text-[var(--bad)]">
-            {error.startsWith('validation.') || error.startsWith('auth.error.') ? t(error as TranslationKey) : error}
+          <p id={errorId} className="text-[12px] text-[var(--bad)]">
+            {error.startsWith('validation.') || error.startsWith('auth.error.')
+              ? t(error as TranslationKey)
+              : error}
           </p>
         ) : null}
       </div>

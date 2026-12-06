@@ -27,6 +27,8 @@ const product: Product = {
   reorder_level: null,
   pieces_per_carton: null,
   photo_path: null,
+  unit: 'PCS',
+  custom_fields: {},
   notes: null,
   wattage: null,
   colour_temperature: null,
@@ -91,7 +93,7 @@ describe('ProductDetailPage', () => {
   it('records a positive IN movement with the selected reason', async () => {
     const user = userEvent.setup()
     renderDetail()
-    await screen.findByText('PLATO — Panel light')
+    await screen.findByText('PLATO: Panel light')
 
     await user.type(screen.getByLabelText('Quantity'), '5')
     await user.click(screen.getByRole('button', { name: 'Record movement' }))
@@ -107,7 +109,7 @@ describe('ProductDetailPage', () => {
   it('records a negative OUT movement', async () => {
     const user = userEvent.setup()
     renderDetail()
-    await screen.findByText('PLATO — Panel light')
+    await screen.findByText('PLATO: Panel light')
 
     await user.selectOptions(screen.getByLabelText('Direction'), 'out')
     await user.type(screen.getByLabelText('Quantity'), '3')

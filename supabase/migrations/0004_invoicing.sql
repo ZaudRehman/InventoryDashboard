@@ -92,7 +92,8 @@ create table if not exists public.document_lines (
   unit_price  numeric(14, 2) not null check (unit_price >= 0),
   discount    numeric(14, 2) not null default 0 check (discount >= 0),
   vat_rate    numeric(5, 2) not null default 15 check (vat_rate >= 0 and vat_rate <= 100),
-  line_total  numeric(14, 2) not null
+  line_total  numeric(14, 2) not null,
+  created_at  timestamptz not null default now()
 );
 create index if not exists document_lines_document_idx
   on public.document_lines (document_id);
