@@ -9,4 +9,3 @@ coverage/
 *.tsbuildinfo
 supabase/.temp/
 docs/
-docs/
